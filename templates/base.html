@@ -1,0 +1,79 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {# Token read by static/js/main.js for AJAX POST requests #}
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <title>{% block title %}MiniStack{% endblock %}</title>
+  {# Light theme by default; only a saved choice switches to dark. Runs before paint. #}
+  <script>
+    (function () {
+      var t = 'light';
+      try { t = localStorage.getItem('theme') || 'light'; } catch (e) {}
+      document.documentElement.setAttribute('data-bs-theme', t);
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="{% static 'css/style.css' %}" rel="stylesheet">
+</head>
+<body>
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" href="{% url 'core:index' %}">
+      <span class="brand-logo"><i class="bi bi-layers-fill"></i></span><span>MiniStack</span>
+    </a>
+
+    {# Centered search: typing sends debounced AJAX GETs; Enter does a full search #}
+    <form class="nav-search" action="{% url 'core:index' %}" method="get" autocomplete="off">
+      <i class="bi bi-search"></i>
+      <input id="live-search-input" name="q" type="search" placeholder="Search questions or tags..."
+             data-url="{% url 'core:ajax_live_search' %}">
+      <div id="live-search-results" class="search-results d-none"></div>
+    </form>
+
+    <div class="header-actions">
+      <a class="btn btn-primary btn-sm" href="{% url 'core:question_create' %}"><i class="bi bi-plus-lg"></i> Ask</a>
+      <button id="theme-toggle" class="icon-btn" type="button" title="Toggle dark mode" aria-label="Toggle dark mode"><i class="bi bi-moon-stars"></i></button>
+      {% if user.is_authenticated %}
+        {% if user.is_staff %}<a class="link-quiet" href="{% url 'admin:index' %}">Admin</a>{% endif %}
+        <a class="user-chip" href="{% url 'core:profile' user.username %}">
+          <span class="avatar-sm">{{ user.username|slice:":1"|upper }}</span>
+          <span class="uname">{{ user.username }}</span>
+          <span class="rep author-rep" data-user-id="{{ user.pk }}">{{ user.profile.reputation }}</span>
+        </a>
+        <form method="post" action="{% url 'core:logout' %}" class="d-inline">{% csrf_token %}
+          <button class="icon-btn" type="submit" title="Logout" aria-label="Logout"><i class="bi bi-box-arrow-right"></i></button>
+        </form>
+      {% else %}
+        <a class="link-quiet" href="{% url 'core:login' %}">Login</a>
+        <a class="btn btn-outline-primary btn-sm" href="{% url 'core:register' %}">Sign up</a>
+      {% endif %}
+    </div>
+  </div>
+</header>
+
+<main class="page">
+  <div id="flash-area">
+    {% for message in messages %}
+      <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+        {{ message }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+      </div>
+    {% endfor %}
+  </div>
+  {% block content %}{% endblock %}
+</main>
+
+<footer class="text-center small py-4" style="color: var(--muted)">MiniStack &middot; Crowdsourced Q&amp;A</footer>
+
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="{% static 'js/main.js' %}"></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

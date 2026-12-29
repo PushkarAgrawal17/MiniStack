@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Delete question &middot; MiniStack{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-6">
+  <div class="card border-danger shadow-sm"><div class="card-body">
+    <h4 class="text-danger">Delete this question?</h4>
+    <p>&ldquo;{{ question.title }}&rdquo; and all its answers and votes will be permanently removed.</p>
+    <form method="post">{% csrf_token %}
+      <button class="btn btn-danger" type="submit">Yes, delete</button>
+      <a class="btn btn-link" href="{{ question.get_absolute_url }}">Cancel</a>
+    </form>
+  </div></div>
+</div></div>
+{% endblock %}

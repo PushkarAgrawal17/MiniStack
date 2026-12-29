@@ -1,0 +1,4 @@
+Django>=6.0,<6.1
+reportlab>=4.0
+Markdown>=3.5
+bleach>=6.1

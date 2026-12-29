@@ -1,0 +1,5 @@
+<li class="comment">
+  {{ comment.body|linebreaksbr }}
+  <span class="comment-meta">&ndash; <a href="{% url 'core:profile' comment.author.username %}">{{ comment.author.username }}</a>
+    &middot; {{ comment.created_at|timesince }} ago</span>
+</li>

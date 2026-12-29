@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% load core_extras %}
+{% block title %}Questions &middot; MiniStack{% endblock %}
+{% block content %}
+<div class="layout">
+  <section class="min-w-0">
+    <div class="feed-head">
+      <h1>
+        {% if active_tag %}Tagged <span class="tag-pill {{ active_tag.name|tag_class }}">{{ active_tag.name }}</span>
+        {% elif query %}Results for &ldquo;{{ query }}&rdquo;
+        {% else %}Questions{% endif %}
+      </h1>
+      <p class="sub">{{ page_obj.paginator.count }} question{{ page_obj.paginator.count|pluralize }}</p>
+    </div>
+
+    <nav class="tabs">
+      {% for tab in tabs %}
+        <a class="tab {% if tab.active %}active{% endif %}" href="{{ tab.url }}">
+          {% if tab.key == 'trending' %}<i class="bi bi-fire"></i>{% endif %}{{ tab.label }}</a>
+      {% endfor %}
+    </nav>
+
+    {% if show_window %}
+      <div class="toolbar">
+        <div class="segmented" role="group" aria-label="Time window">
+          {% for w in window_links %}<a class="{% if w.active %}active{% endif %}" href="{{ w.url }}">{{ w.label }}</a>{% endfor %}
+        </div>
+        <a class="btn-export" href="{{ export_url }}"><i class="bi bi-file-earmark-pdf"></i> Export PDF Report</a>
+      </div>
+    {% endif %}
+
+    <div class="q-list">
+      {% for q in page_obj %}
+        <article class="q-row">
+          <div class="q-stats">
+            <div class="q-stat"><b>{{ q.vote_score }}</b> votes</div>
+            <div class="q-stat {% if q.has_accepted %}accepted{% elif q.answer_count %}answered{% endif %}">
+              <b>{{ q.answer_count }}</b> answer{{ q.answer_count|pluralize }}</div>
+            <div class="q-stat"><b>{{ q.views_count }}</b> views</div>
+          </div>
+          <div class="flex-grow-1 min-w-0">
+            <a class="q-title" href="{{ q.get_absolute_url }}">{{ q.title }}</a>
+            {% if q.is_flagged %}<span class="chip chip-warning">Flagged</span>{% endif %}
+            {% if sort == 'trending' %}<span class="chip chip-danger trend-chip" title="(upvotes x 2) + (answers x 3) + views"><i class="bi bi-fire"></i> {{ q.trending_score }}</span>{% endif %}
+            <p class="q-excerpt">{{ q.body|truncatechars:200 }}</p>
+            <div class="q-foot">
+              <div class="d-flex flex-wrap gap-1">
+                {% for t in q.tags.all %}<a class="tag-pill {{ t.name|tag_class }}" href="{% url 'core:index' %}?tag={{ t.slug }}">{{ t.name }}</a>{% endfor %}
+              </div>
+              <div class="q-meta">
+                <span class="avatar-xs">{{ q.author.username|slice:":1"|upper }}</span>
+                <a href="{% url 'core:profile' q.author.username %}">{{ q.author.username }}</a>
+                <span class="rep author-rep" data-user-id="{{ q.author_id }}">{{ q.author.profile.reputation }}</span>
+                <span>&middot; {{ q.created_at|timesince }} ago</span>
+              </div>
+            </div>
+          </div>
+        </article>
+      {% empty %}
+        <div class="empty"><i class="bi bi-inbox"></i>No questions here yet.<br><a href="{% url 'core:question_create' %}">Ask the first one</a></div>
+      {% endfor %}
+    </div>
+
+    {% if page_obj.has_other_pages %}
+      <nav class="pager">
+        {% if page_obj.has_previous %}<a href="?{{ base_qs }}&page={{ page_obj.previous_page_number }}">&laquo; Prev</a>{% endif %}
+        <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+        {% if page_obj.has_next %}<a href="?{{ base_qs }}&page={{ page_obj.next_page_number }}">Next &raquo;</a>{% endif %}
+      </nav>
+    {% endif %}
+  </section>
+
+  <aside>
+    <div class="panel">
+      <div class="panel-title">Popular tags</div>
+      <input id="tag-filter" type="search" class="field" placeholder="Filter tags..." autocomplete="off">
+      <div id="tag-cloud" class="d-flex flex-wrap gap-2">
+        {% for t in popular_tags %}
+          <a class="tag-pill tag-item {{ t.name|tag_class }}" data-name="{{ t.name }}" href="{% url 'core:index' %}?tag={{ t.slug }}">{{ t.name }} <small>{{ t.n }}</small></a>
+        {% empty %}<span class="small" style="color: var(--muted)">No tags yet.</span>{% endfor %}
+      </div>
+      <div id="tag-empty" class="small d-none" style="color: var(--muted)">No matching tags.</div>
+      {% if active_tag or query %}<hr><a href="{% url 'core:index' %}" class="small">Clear filters</a>{% endif %}
+    </div>
+  </aside>
+</div>
+{% endblock %}

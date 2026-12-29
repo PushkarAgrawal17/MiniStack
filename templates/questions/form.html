@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}{{ heading }} &middot; MiniStack{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-8">
+  <h2 class="mb-3">{{ heading }}</h2>
+  <div class="card shadow-sm"><div class="card-body">
+    <form method="post" novalidate>{% csrf_token %}
+      {% include "questions/_form_fields.html" %}
+      <button class="btn btn-primary" type="submit">Submit</button>
+      <a class="btn btn-link" href="{% url 'core:index' %}">Cancel</a>
+    </form>
+  </div></div>
+</div></div>
+{% endblock %}

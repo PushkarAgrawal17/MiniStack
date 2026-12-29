@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% load core_extras %}
+{% block title %}{{ question.title }} &middot; MiniStack{% endblock %}
+{% block content %}
+<div style="max-width: 900px; margin: 0 auto;">
+  {% if question.is_flagged %}
+    <div class="alert alert-warning">This question has been flagged by a moderator and is hidden from public lists.</div>
+  {% endif %}
+
+  <div class="q-header">
+    <h1>{{ question.title }}</h1>
+    <div class="post-meta">
+      <span><i class="bi bi-clock"></i> Asked {{ question.created_at|timesince }} ago</span>
+      {% if question.updated_at != question.created_at %}<span><i class="bi bi-pencil"></i> Edited {{ question.updated_at|timesince }} ago</span>{% endif %}
+      <span><i class="bi bi-eye"></i> Viewed {{ question.views_count }} time{{ question.views_count|pluralize }}</span>
+    </div>
+  </div>
+
+  <div class="post">
+    {% url 'core:vote_question' question.pk as vote_url %}
+    {% include "questions/_vote_box.html" with kind="question" obj=question score=question.vote_score my_vote=my_question_vote vote_url=vote_url %}
+    <div class="flex-grow-1 min-w-0">
+      <div class="post-body">{{ question.body|markdown }}</div>
+      <div class="d-flex flex-wrap gap-2 mb-3">
+        {% for t in question.tags.all %}<a class="tag-pill {{ t.name|tag_class }}" href="{% url 'core:index' %}?tag={{ t.slug }}">{{ t.name }}</a>{% endfor %}
+      </div>
+      <div class="post-foot">
+        <div class="d-flex gap-2">
+          {% if user == question.author %}
+            <a class="btn btn-sm btn-outline-secondary" href="{% url 'core:question_update' question.pk %}">Edit</a>
+            <a class="btn btn-sm btn-outline-danger" href="{% url 'core:question_delete' question.pk %}">Delete</a>
+          {% endif %}
+        </div>
+        <div class="author-chip">
+          <span class="avatar-xs">{{ question.author.username|slice:":1"|upper }}</span>
+          <a href="{% url 'core:profile' question.author.username %}">{{ question.author.username }}</a>
+          <span class="rep author-rep" data-user-id="{{ question.author_id }}">{{ question.author.profile.reputation }}</span>
+        </div>
+      </div>
+      {% url 'core:comment_create' 'question' question.pk as q_comment_url %}
+      {% include "questions/_comments.html" with kind="question" obj=question post_url=q_comment_url %}
+    </div>
+  </div>
+
+  <h2 class="section-title">{{ answers|length }} Answer{{ answers|length|pluralize }}</h2>
+  <div class="d-flex flex-column gap-3">
+    {% for answer in answers %}
+      <div id="answer-{{ answer.pk }}" class="post {% if answer.is_accepted %}accepted{% endif %}">
+        {% url 'core:vote_answer' answer.pk as a_vote_url %}
+        <div>
+          {% include "questions/_vote_box.html" with kind="answer" obj=answer score=answer.vote_score my_vote=answer.my_vote vote_url=a_vote_url %}
+          {% if answer.is_accepted %}<div class="accepted-check" title="Best answer"><i class="bi bi-check-circle-fill"></i></div>{% endif %}
+        </div>
+        <div class="flex-grow-1 min-w-0">
+          {% if answer.is_accepted %}<span class="accepted-badge"><i class="bi bi-check-lg"></i> Accepted Answer</span>{% endif %}
+          {% if answer.is_flagged %}<span class="chip chip-warning mb-2">Flagged</span>{% endif %}
+          <div class="post-body">{{ answer.body|markdown }}</div>
+          <div class="post-foot">
+            <div class="d-flex gap-2">
+              {% if is_question_author %}
+                <form method="post" action="{% url 'core:accept_answer' answer.pk %}">{% csrf_token %}
+                  <button class="btn btn-sm {% if answer.is_accepted %}btn-outline-secondary{% else %}btn-outline-success{% endif %}" type="submit">
+                    {% if answer.is_accepted %}Unmark best answer{% else %}Mark as best answer{% endif %}</button>
+                </form>
+              {% endif %}
+              {% if user == answer.author %}
+                <form method="post" action="{% url 'core:answer_delete' answer.pk %}" onsubmit="return confirm('Delete this answer?');">{% csrf_token %}
+                  <button class="btn btn-sm btn-outline-danger" type="submit">Delete</button>
+                </form>
+              {% endif %}
+            </div>
+            <div class="author-chip">
+              <span>{{ answer.created_at|timesince }} ago</span>
+              <span class="avatar-xs">{{ answer.author.username|slice:":1"|upper }}</span>
+              <a href="{% url 'core:profile' answer.author.username %}">{{ answer.author.username }}</a>
+              <span class="rep author-rep" data-user-id="{{ answer.author_id }}">{{ answer.author.profile.reputation }}</span>
+            </div>
+          </div>
+          {% url 'core:comment_create' 'answer' answer.pk as a_comment_url %}
+          {% include "questions/_comments.html" with kind="answer" obj=answer post_url=a_comment_url %}
+        </div>
+      </div>
+    {% empty %}
+      <div class="panel text-center" style="color: var(--muted)">No answers yet. Be the first to help!</div>
+    {% endfor %}
+  </div>
+
+  <h2 class="section-title">Your Answer</h2>
+  {% if user.is_authenticated %}
+    <form method="post" action="{% url 'core:answer_create' question.pk %}">{% csrf_token %}
+      <div class="mb-3">{{ answer_form.body }}<div class="form-text">Markdown supported. Unsafe HTML is stripped.</div></div>
+      <button class="btn btn-primary" type="submit">Post Answer</button>
+    </form>
+  {% else %}
+    <div class="alert alert-info"><a href="{% url 'core:login' %}?next={{ request.path }}">Log in</a> or <a href="{% url 'core:register' %}">sign up</a> to answer.</div>
+  {% endif %}
+</div>
+{% endblock %}

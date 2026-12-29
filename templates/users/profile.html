@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}{{ profile_user.username }} &middot; MiniStack{% endblock %}
+{% block content %}
+<div style="max-width: 960px; margin: 0 auto;" class="d-flex flex-column gap-3">
+
+  <div class="panel d-flex flex-wrap align-items-center gap-4">
+    <div class="avatar">{{ profile_user.username|slice:":1"|upper }}</div>
+    <div class="flex-grow-1">
+      <h1 class="h4 mb-0">{{ profile_user.username }}</h1>
+      <div class="small" style="color: var(--muted)">Member since {{ profile_user.date_joined|date:"d M Y" }}</div>
+    </div>
+    <div class="stat-row">
+      <div class="stat"><b class="author-rep" data-user-id="{{ profile_user.pk }}" style="color:#d97706">{{ profile.reputation }}</b><small>Reputation</small></div>
+      <div class="stat"><b>{{ question_count }}</b><small>Questions</small></div>
+      <div class="stat"><b>{{ answer_count }}</b><small>Answers</small></div>
+      <div class="stat"><b>{{ accepted_count }}</b><small>Accepted</small></div>
+    </div>
+  </div>
+
+  {# Reputation progression chart (Chart.js), directly above Badges #}
+  <div class="panel">
+    <div class="panel-title"><i class="bi bi-graph-up"></i> Reputation over time</div>
+    {% if has_chart %}
+      <div class="chart-wrap"><canvas id="rep-chart"></canvas></div>
+      {{ chart_data|json_script:"rep-chart-data" }}
+    {% else %}
+      <p class="mb-0" style="color: var(--muted)">No reputation activity yet. Votes and accepted answers will appear here.</p>
+    {% endif %}
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">Badges</div>
+    <div class="d-flex flex-wrap gap-2">
+      {% for label, colour, desc in badges %}
+        <span class="chip chip-{{ colour }}" title="{{ desc }}">{{ label }}</span>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="row g-3">
+    <div class="col-lg-6">
+      <div class="panel h-100">
+        <div class="panel-title">Questions</div>
+        <ul class="row-list">
+          {% for q in questions %}
+            <li>
+              <a href="{{ q.get_absolute_url }}">{{ q.title }}</a>
+              <span class="d-flex gap-1 flex-shrink-0"><span class="chip">{{ q.vote_score }} votes</span>
+                <span class="chip {% if q.has_accepted %}chip-success{% endif %}">{{ q.answer_count }} ans</span></span>
+            </li>
+          {% empty %}<li style="color: var(--muted)">No questions yet.</li>{% endfor %}
+        </ul>
+      </div>
+    </div>
+    <div class="col-lg-6">
+      <div class="panel h-100">
+        <div class="panel-title">Recent reputation changes</div>
+        <ul class="row-list">
+          {% for log in logs %}
+            <li>
+              <span>{{ log.reason }} <small style="color: var(--muted)">&middot; {{ log.created_at|timesince }} ago</small></span>
+              <b class="flex-shrink-0" style="color: {% if log.delta > 0 %}var(--green){% else %}var(--red){% endif %}">{{ log.delta|stringformat:"+d" }}</b>
+            </li>
+          {% empty %}<li style="color: var(--muted)">No reputation activity yet.</li>{% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% if has_chart %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+(function () {
+  var canvas = document.getElementById('rep-chart');
+  if (!canvas || typeof Chart === 'undefined') { return; }
+  var data = JSON.parse(document.getElementById('rep-chart-data').textContent);
+  var styles = getComputedStyle(document.documentElement);
+  var primary = styles.getPropertyValue('--primary').trim() || '#2563eb';
+  Chart.defaults.color = styles.getPropertyValue('--muted').trim() || '#6b7280';
+  Chart.defaults.font.family = styles.getPropertyValue('--font').trim() || 'sans-serif';
+  new Chart(canvas, {
+    type: 'line',
+    data: {
+      labels: data.labels,
+      datasets: [{
+        label: 'Reputation', data: data.values,
+        borderColor: primary, backgroundColor: primary + '22',
+        fill: true, tension: 0.35, borderWidth: 2.5, pointRadius: 3, pointHoverRadius: 6
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { ticks: { precision: 0 }, grid: { color: 'rgba(128,128,128,.15)' } },
+        x: { grid: { display: false } }
+      }
+    }
+  });
+})();
+</script>
+{% endif %}
+{% endblock %}

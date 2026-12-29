@@ -1,0 +1,8 @@
+{# Params: kind ("question"/"answer"), obj, score, my_vote, vote_url #}
+<div class="vote-pill" data-target="{{ kind }}-{{ obj.pk }}">
+  <button type="button" class="vote-btn up {% if my_vote == 1 %}active{% endif %}"
+          data-url="{{ vote_url }}" data-value="1" title="Upvote" aria-label="Upvote"><i class="bi bi-chevron-up"></i></button>
+  <span class="vote-score">{{ score }}</span>
+  <button type="button" class="vote-btn down {% if my_vote == -1 %}active{% endif %}"
+          data-url="{{ vote_url }}" data-value="-1" title="Downvote" aria-label="Downvote"><i class="bi bi-chevron-down"></i></button>
+</div>

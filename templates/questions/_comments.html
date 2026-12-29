@@ -1,0 +1,26 @@
+{# Params: kind ("question"/"answer"), obj, post_url. Collapsible, flat (one level). #}
+<div class="comments mt-3">
+  <a class="comment-toggle" data-bs-toggle="collapse" href="#comments-{{ kind }}-{{ obj.pk }}" role="button" aria-expanded="false">
+    <i class="bi bi-chat-left-text"></i> Comments (<span class="comment-count">{{ obj.comments.all|length }}</span>)
+  </a>
+  <div class="collapse" id="comments-{{ kind }}-{{ obj.pk }}">
+    <ul class="list-unstyled comment-list">
+      {% for c in obj.comments.all %}
+        {% include "questions/_comment.html" with comment=c %}
+      {% empty %}
+        <li class="no-comments text-body-secondary small">No comments yet.</li>
+      {% endfor %}
+    </ul>
+    {% if user.is_authenticated %}
+      <form class="comment-form" method="post" action="{{ post_url }}">{% csrf_token %}
+        <textarea name="body" rows="2" maxlength="500" required class="form-control form-control-sm" placeholder="Add a comment..."></textarea>
+        <div class="d-flex justify-content-between align-items-center mt-1">
+          <span class="comment-error text-danger small"></span>
+          <button class="btn btn-sm btn-outline-primary" type="submit">Add comment</button>
+        </div>
+      </form>
+    {% else %}
+      <p class="small text-body-secondary mb-0"><a href="{% url 'core:login' %}?next={{ request.path }}">Log in</a> to comment.</p>
+    {% endif %}
+  </div>
+</div>
